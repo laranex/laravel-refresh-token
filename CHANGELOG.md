@@ -2,7 +2,7 @@
 
 All notable changes to `laravel-refresh-token` will be documented in this file.
 
-## v4.0.0 - Unreleased
+## v4.0.0 - 2026-12-23
 
 Versions 2.x and 3.x were skipped so every Laranex package shares the same major version.
 
