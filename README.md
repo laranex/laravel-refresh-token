@@ -1,159 +1,43 @@
 # Laravel Refresh Token
 
 [![Latest Version on Packagist](https://img.shields.io/packagist/v/laranex/laravel-refresh-token.svg?style=flat-square)](https://packagist.org/packages/laranex/laravel-refresh-token)
+[![Tests](https://github.com/laranex/laravel-refresh-token/actions/workflows/tests.yml/badge.svg)](https://github.com/laranex/laravel-refresh-token/actions/workflows/tests.yml)
 [![Total Downloads](https://img.shields.io/packagist/dt/laranex/laravel-refresh-token.svg?style=flat-square)](https://packagist.org/packages/laranex/laravel-refresh-token)
-[![run-tests](https://github.com/laranex/laravel-refresh-token/actions/workflows/run-tests.yml/badge.svg)](https://github.com/laranex/laravel-refresh-token/actions/workflows/run-tests.yml)
+[![License](https://img.shields.io/packagist/l/laranex/laravel-refresh-token.svg?style=flat-square)](LICENSE.md)
 
-A package to help you implement refresh token mechanism in your laravel application
+Refresh tokens for Laravel: issue, verify, revoke and prune RS256 JWT refresh tokens for any Eloquent model. Built for humans and AI agents.
+
+Short-lived access tokens are safer, but nobody wants to sign in again every hour. A refresh token lets the client get a new access token without the password. Laravel Refresh Token issues refresh tokens as signed JWTs that are also stored in your database, so you can revoke any of them at any time.
+
+## Why Laravel Refresh Token
+
+- **Signed and stored.** Each token is an RS256 JWT, checked for its signature and its `iat`, `nbf` and `exp` claims, and backed by a database row, so revoking it takes effect immediately.
+- **Rotation that survives races.** `revoke()` is one conditional update, so when two requests exchange the same token at once, only one of them wins.
+- **Revoke everything at once.** `revokeRefreshTokens()` signs a model out everywhere after a password change, without needing a token.
+- **Any Eloquent model.** Add the `HasRefreshTokens` trait to any model; tokens are stored with its morph class.
+- **Keys from files or the environment.** `php artisan refresh-token:keys` writes an RSA key pair, or set the PEM contents in environment variables in production.
+- **Housekeeping included.** `refresh-token:prune` deletes expired and revoked tokens in chunks, and a factory with `expired()` and `revoked()` states helps your tests.
+- **Works with any access token.** It issues refresh tokens only, so pair it with Sanctum, Passport or your own access tokens.
 
 ## Installation
 
-You can install the package via composer:
+Requires PHP 8.1+, Laravel 10, 11, 12 or 13, and the `openssl` and `sodium` PHP extensions.
 
 ```bash
-  composer require laranex/laravel-refresh-token
+composer require laranex/laravel-refresh-token
 ```
 
-Generate encryption keys
-```bash
-  php artisan refresh-token:keys
-```
+## Documentation
 
-Run The migration file
+The full documentation lives at **[laranex.vercel.app/laravel-refresh-token](https://laranex.vercel.app/laravel-refresh-token)**:
 
-```bash
-  php artisan migrate
-```
-
-You can publish the config file with:
-
-```bash
-  php artisan vendor:publish --tag="refresh-token-config"
-```
-
-This is the contents of the published config file:
-
-```php
-    return [
-    
-        /*
-        |--------------------------------------------------------------------------
-        | Encryption Keys
-        |--------------------------------------------------------------------------
-        |
-        | Refresh Token uses encryption keys while generating secure access tokens for
-        | your application. By default, the keys are stored as local files but
-        | can be set via environment variables when that is more convenient.
-        |
-        */
-        'private_key' => env('REFRESH_TOKEN_PRIVATE_KEY'),
-    
-        'public_key' => env('REFRESH_TOKEN_PUBLIC_KEY'),
-    
-        /*
-        |--------------------------------------------------------------------------
-        | Refresh Token Model
-        |--------------------------------------------------------------------------
-        |
-        | Refresh Token Model to manage refresh tokens
-        |
-        */
-        'model' => RefreshToken::class,
-    
-        /*
-        |--------------------------------------------------------------------------
-        | Refresh Token Table
-        |--------------------------------------------------------------------------
-        |
-        | Refresh Token Model to manage refresh tokens
-        |
-        */
-        'table' => 'laravel_refresh_tokens',
-    ];
-```
-
-## Overriding the default values (Optional)
-
-The following static methods are available under the `Laranex\RefreshToken\RefreshToken` class to override the default values. Invoking them 
-with the value you want in the service provider will override the default values.
-
-- `useRefreshTokenModel(string $refreshTokenModel): void` 
-- `loadKeysFrom(string $path): void` 
-- `refreshTokensExpireIn(DateTimeInterface $date = null): DateInterval|static`
-
-
-## Usage
-- Use the trait in your refresh tokenable model
-
-```php
-    class User extends Authenticatable{
-        use HasRefreshTokens;
-    
-    }
-```
-
-- ### Create a refresh token
-```php
-    $user = Auth::user()->createRefreshToken();
-```
-
-- ### Verify a refresh token
-    - a token instance will be return if the token is valid, or else null will be return
-```php
-    $verifiedToken = Laranex\RefreshToken\RefreshToken::tokenable($request->get('refresh_token'));
-    if ($verifiedToken) {
-    // Implement your access token logic here
-    
-    } else {
-    // handle invalid refresh token
-    }
-```
-
-- ### Working with verified refresh token
-    ```php
-        $verifiedToken = Laranex\RefreshToken\RefreshToken::tokenable($request->get('refresh_token'));
-    ```
-    - You can access the token instance by calling the `instance` property, The instance property will return the model instance that you use the RefreshToken trait in
-        ```php
-            $tokenInstance = $verifiedToken->instance;
-        ```
-  
-    - Revoking the refresh token (The token will no longer be valid)
-      ```php
-          $verifiedToken->revoke();
-      ```
-    - Revoking all refresh tokens which are related to current refresh token instance
-      ```php
-          $verifiedToken->revokeAll();
-      ```
-    
-
-## Prune Command
-- You can use the prune command to delete all expired refresh tokens
-    ```bash
-        php artisan refresh-token:prune
-    ```
-- Or you can put this into a scheduler to run it periodically
-    ```php
-        $schedule->command('refresh-token:prune')->daily();
-    ```
-
-    
-## Changelog
-
-Please see [CHANGELOG](CHANGELOG.md) for more information on what has changed recently.
-
-## Contributing
-
-Please see [CONTRIBUTING](CONTRIBUTING.md) for details.
-
-## Security Vulnerabilities
-
-Please review [our security policy](../../security/policy) on how to report security vulnerabilities.
-
-## Credits
-- [All Contributors](../../contributors)
+- [Laravel Refresh Token introduction](https://laranex.vercel.app/laravel-refresh-token/introduction): why use it and what it does
+- [Installing Laravel Refresh Token](https://laranex.vercel.app/laravel-refresh-token/installation): Composer, the RSA keys and the migration
+- [Laravel Refresh Token AI agent skill](https://laranex.vercel.app/laravel-refresh-token/ai-agent-skill): the skill for Claude Code, Codex, Cursor and other coding agents
+- [Laravel Refresh Token configuration](https://laranex.vercel.app/laravel-refresh-token/configuration): keys, table, model, key path and token lifetime
+- [Upgrading Laravel Refresh Token](https://laranex.vercel.app/laravel-refresh-token/upgrading): from v1 to v4
+- [Laravel Refresh Token usage](https://laranex.vercel.app/laravel-refresh-token/usage): create, verify, rotate, revoke and prune refresh tokens, and test with the factory
 
 ## License
 
-The MIT License (MIT). Please see [License File](LICENSE.md) for more information.
+MIT. See [LICENSE.md](LICENSE.md).
